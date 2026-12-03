@@ -47,6 +47,14 @@ flowchart LR
 
 ![Booking row in Google Sheets](screenshots/bookings-sheet.png)
 
+## Also in Telegram
+
+The same bot (rules, knowledge base, memory and booking tools) answers guests in Telegram. A Telegram Trigger receives each message through a webhook, a small "Normalize" step turns it into the same fields the web chat uses (`chatInput`, `sessionId` = Telegram chat id), and the answer goes back with the Telegram "Send message" node. Adding another channel means adding a new entry point and its own Normalize step; the bot itself stays the same.
+
+Tested end-to-end in Telegram: opening hours, follow-up question (memory per chat), a booking (exactly one new row in Google Sheets and one email after the guest confirms), a card number (refused), a question in Hebrew (answered in Hebrew, price in GBP), and stickers (polite answer, no errors).
+
+![The bot in Telegram](screenshots/telegram-chat.png)
+
 ## Tests
 
 ### 1. Automated question suite with an LLM judge
@@ -97,7 +105,7 @@ After all six: exactly 2 rows and 2 emails. A test run of the question suite add
 
 ## How to use it
 
-1. In n8n: **Workflows → Import from File** → `workflows/restaurant_bot.json`, then `workflows/bot_tests.json`.
+1. In n8n: **Workflows → Import from File** → `workflows/restaurant_bot.json`, then `workflows/bot_tests.json` (and `workflows/telegram_bot.json` for the Telegram version: create a bot with @BotFather and add its token as a Telegram credential; n8n needs a public HTTPS address for the webhook).
 2. Create credentials: **Anthropic**, **Google Sheets OAuth2**, **Gmail OAuth2** (one Google Cloud OAuth client with the Sheets, Drive and Gmail APIs enabled). Select them in the nodes.
 3. Create two Google Sheets:
    - bookings, sheet `Bookings`, row 1: `created_at, name, phone, date, time, guests, notes, status`;
@@ -111,7 +119,7 @@ After all six: exactly 2 rows and 2 emails. A test run of the question suite add
 - Opening-hours checks live in the prompt. For production, a code check before `save_booking` would make them deterministic.
 - Simple Memory is in-memory; production should use a database memory (e.g. Postgres).
 - The knowledge base is one page in the system message. For hundreds of pages of documents, the next step is retrieval (RAG) with a vector store.
-- Channels: the web chat is ready; Telegram and WhatsApp (via WhatsApp Business / Meta Cloud API) are the next step.
+- Channels: web chat and Telegram are ready; WhatsApp (Meta Cloud API or Twilio) needs a verified business account, which is the next step for a real client.
 - Google Cloud apps in testing mode expire sign-ins about every 7 days; a production setup needs the app published.
 
 ---
